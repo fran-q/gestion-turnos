@@ -13,6 +13,10 @@ backend/.env
 # Apuntes personales: contienen contraseñas en texto plano
 apuntes.md
 
+# Entregables: informe, capturas y registro de pruebas.
+# Se generan con la app y se entregan aparte, no van al repositorio.
+entregables/
+
 # Archivos temporales del sistema operativo
 Thumbs.db
 desktop.ini

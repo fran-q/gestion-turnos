@@ -77,6 +77,45 @@ async function verificarEmail(token) {
 }
 
 
+// ============================================================
+// Llamadas con sesión
+// Todas mandan el token en el header y tratan los errores igual,
+// así que comparten este ayudante.
+// ============================================================
+async function llamarApi(metodo, ruta, token, cuerpo = null) {
+    const respuesta = await fetch(`${API_URL}${ruta}`, {
+        method: metodo,
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined
+    });
+
+    // El token vencido se marca aparte para que la pantalla mande al login
+    if (respuesta.status === 401) {
+        const error = new Error('Tu sesión venció. Iniciá sesión de nuevo.');
+        error.sesionInvalida = true;
+        throw error;
+    }
+
+    const datos = await respuesta.json();
+
+    if (!respuesta.ok) {
+        // El backend puede responder un error suelto o una lista de errores
+        const mensaje = datos.errores
+            ? datos.errores.join(' · ')
+            : (datos.error || 'La operación no se pudo completar');
+
+        const error = new Error(mensaje);
+        error.datos = datos;          // la carga masiva necesita el detalle por fila
+        throw error;
+    }
+
+    return datos;
+}
+
+
 // Trae los turnos; los filtros son opcionales y van por querystring
 async function obtenerTurnos(token, filtros = {}) {
     const parametros = new URLSearchParams();
@@ -87,27 +126,54 @@ async function obtenerTurnos(token, filtros = {}) {
     }
 
     const consulta = parametros.toString();
-    const url = consulta ? `${API_URL}/turnos?${consulta}` : `${API_URL}/turnos`;
 
-    // El token viaja en el header en cada pedido
-    const respuesta = await fetch(url, {
-        headers: {
-            'Authorization': `Bearer ${token}`
-        }
+    return llamarApi('GET', consulta ? `/turnos?${consulta}` : '/turnos', token);
+}
+
+
+// Listas para los <select> de los formularios del panel
+async function obtenerCatalogos(token) {
+    return llamarApi('GET', '/catalogos', token);
+}
+
+
+// ---- SC-001 y SC-002: confirmar y cancelar ----
+async function confirmarTurno(token, idTurno, matriculaMedico) {
+    return llamarApi('PATCH', `/turnos/${idTurno}/confirmar`, token, {
+        medico_confirmacion: matriculaMedico
     });
+}
 
-    // Se marca aparte para que la pantalla mande al login en vez de mostrar un error
-    if (respuesta.status === 401 || respuesta.status === 403) {
-        const error = new Error('Tu sesión venció. Iniciá sesión de nuevo.');
-        error.sesionInvalida = true;
-        throw error;
-    }
 
-    const datos = await respuesta.json();
+async function cancelarTurno(token, idTurno) {
+    return llamarApi('PATCH', `/turnos/${idTurno}/cancelar`, token, {});
+}
 
-    if (!respuesta.ok) {
-        throw new Error(datos.error || 'No se pudieron obtener los turnos');
-    }
 
-    return datos;
+// ---- SC-004: carga masiva ----
+async function crearTurnosEnLote(token, turnos) {
+    return llamarApi('POST', '/turnos/lote', token, { turnos });
+}
+
+
+// ---- SC-003: bloqueo de agenda ----
+async function verTurnosAfectados(token, matricula, desde, hasta) {
+    const parametros = new URLSearchParams({ matricula, desde, hasta });
+
+    return llamarApi('GET', `/agenda/afectados?${parametros.toString()}`, token);
+}
+
+
+async function bloquearAgenda(token, datos) {
+    return llamarApi('POST', '/agenda/bloqueos', token, datos);
+}
+
+
+async function obtenerBloqueos(token) {
+    return llamarApi('GET', '/agenda/bloqueos', token);
+}
+
+
+async function quitarBloqueo(token, idBloqueo) {
+    return llamarApi('DELETE', `/agenda/bloqueos/${idBloqueo}`, token);
 }

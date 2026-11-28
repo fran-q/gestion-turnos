@@ -24,6 +24,7 @@ Aplicación web para administrar los turnos de un centro médico: pacientes, mé
 ```
 database/turnos.sql
 database/registro-email.sql
+database/final-solicitudes-cambio.sql
 ```
 
 **3.** Instalar las dependencias:
@@ -54,12 +55,27 @@ npm start
 
 ---
 
+## Pruebas
+
+Con el servidor levantado, en otra consola:
+
+```bash
+node pruebas/pruebas-final.js
+```
+
+Recorre las cuatro solicitudes de cambio, incluidas las pruebas de concurrencia, y deja el registro en `entregables/evidencias-pruebas.txt`.
+
+Necesita cuatro variables más en `backend/.env`: `TEST_ADMIN_EMAIL`, `TEST_ADMIN_PASS`, `TEST_PACIENTE_EMAIL` y `TEST_PACIENTE_PASS`.
+
+---
+
 ## Estructura
 
 ```
 backend/     API REST: rutas, middlewares, controladores, servicios y validaciones
 frontend/    Páginas, estilos y scripts del navegador
 database/    Scripts SQL de la base
+pruebas/     Batería de pruebas de las solicitudes de cambio
 ```
 
 ---
@@ -72,9 +88,13 @@ database/    Scripts SQL de la base
 - Alta, consulta, reprogramación, confirmación, cancelación y eliminación de turnos
 - Búsqueda y filtros por fecha, estado y paciente
 - Validaciones de las reglas del centro antes de guardar un turno
+- Control de confirmaciones simultáneas del mismo médico y horario
+- Cancelación que libera el horario y rechaza los pedidos repetidos
+- Bloqueo temporal de la agenda de un médico, con cancelación de los turnos del período
+- Carga masiva de turnos en una sola operación, con política de todo o nada
 
 ---
 
 ## Documentación
 
-El archivo `apuntes.md` detalla la estructura del proyecto, el flujo del sistema y los permisos de cada perfil.
+El informe técnico, las capturas y el registro de pruebas se entregan por separado; no forman parte del repositorio.

@@ -3,6 +3,9 @@
 // Script suelto para dejar cargada la cuenta de administrador si
 // se reimporta la base desde cero. Se corre a mano con:
 //     node backend/scripts/crearUsuarioPrueba.js
+//
+// El email y la contrasena se leen de backend/.env, que no se sube
+// al repositorio: TEST_ADMIN_EMAIL y TEST_ADMIN_PASS.
 // ============================================================
 
 const path = require('path');
@@ -14,8 +17,14 @@ const bcrypt = require('bcryptjs');
 
 // Si la cuenta ya existe no hace nada, así se puede correr varias veces
 async function crearUsuarioPrueba() {
-    const email = 'admin@turnos.com';
-    const password = 'AdminTurnos2026!';
+    const email = process.env.TEST_ADMIN_EMAIL;
+    const password = process.env.TEST_ADMIN_PASS;
+
+    if (!email || !password) {
+        console.log('Faltan TEST_ADMIN_EMAIL y TEST_ADMIN_PASS en backend/.env');
+        await db.end();
+        return;
+    }
 
     try {
         const [usuarios] = await db.execute(
@@ -38,9 +47,9 @@ async function crearUsuarioPrueba() {
             [email, passwordHash, 1, 1]
         );
 
+        // No se imprime la contrasena: ya esta en el .env
         console.log('Usuario de prueba creado correctamente.');
         console.log('Email:', email);
-        console.log('Contraseña:', password);
 
     } catch (error) {
         console.error('Error al crear el usuario:', error.message);

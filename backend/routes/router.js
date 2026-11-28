@@ -30,6 +30,11 @@ router.get('/:id', autorizarRol(ADMIN, MEDICO, PACIENTE), controller.obtenerTurn
 
 // Alta y edición: solo administración, y pasando por las validaciones
 router.post('/', autorizarRol(ADMIN), validarTurno, controller.crearTurno);
+
+// Carga masiva (SC-004): no pasa por el middleware de validación porque
+// el body trae una lista; cada fila se valida adentro del service
+router.post('/lote', autorizarRol(ADMIN), controller.crearVariosTurnos);
+
 router.put('/:id', autorizarRol(ADMIN), validarTurno, controller.actualizarTurno);
 router.delete('/:id', autorizarRol(ADMIN), controller.eliminarTurno);
 

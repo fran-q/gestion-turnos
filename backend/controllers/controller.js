@@ -19,7 +19,11 @@ const CODIGO_HTTP = {
     TURNO_PASADO: 409,
     ESTADO_INVALIDO: 409,
     FALTA_MEDICO: 400,
-    MEDICO_INEXISTENTE: 400
+    MEDICO_INEXISTENTE: 400,
+    MEDICO_OCUPADO: 409,        // SC-001: el medico ya tiene ese horario tomado
+    LISTA_VACIA: 400,           // SC-004: no vino ninguna asignacion
+    DATOS_INVALIDOS: 400,       // SC-004: alguna fila no paso las validaciones
+    CONFLICTO_HORARIO: 409      // SC-004: dos turnos se pisan
 };
 
 
@@ -202,6 +206,43 @@ async function crearTurno(req, res) {
 }
 
 
+// ============================================================
+// SC-004 — Carga masiva
+// Recibe { turnos: [ ... ] } y delega todo al service, que decide
+// si se guarda la lista completa o ninguna.
+// ============================================================
+async function crearVariosTurnos(req, res) {
+    try {
+        const lista = (req.body || {}).turnos;
+
+        const resultado = await turnoService.crearVariosTurnos(lista);
+
+        if (!resultado.ok) {
+            return res.status(CODIGO_HTTP[resultado.motivo] || 400).json({
+                error: resultado.error || 'No se guardo ningun turno: la carga se rechaza completa',
+                recibidas: resultado.recibidas,
+                procesadas: resultado.procesadas,
+                rechazadas: resultado.rechazadas
+            });
+        }
+
+        res.status(201).json({
+            mensaje: `Se crearon ${resultado.procesadas} turnos`,
+            recibidas: resultado.recibidas,
+            procesadas: resultado.procesadas,
+            rechazadas: resultado.rechazadas,
+            turnos: resultado.turnos
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({
+            error: 'Error al procesar la carga masiva de turnos'
+        });
+    }
+}
+
+
 // Pasa el turno de Reservado a Confirmado
 async function confirmarTurno(req, res) {
     try {
@@ -327,6 +368,7 @@ module.exports = {
     obtenerTurnoPorId,
     obtenerTurnosPorPaciente,
     crearTurno,
+    crearVariosTurnos,
     actualizarTurno,
     eliminarTurno,
     confirmarTurno,

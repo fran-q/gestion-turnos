@@ -326,8 +326,8 @@ form [data-campos].oculta {
     color: #444;
 }
 
-.tabla-turnos th:nth-child(6),
-.tabla-turnos td:nth-child(6) {
+.tabla-turnos th:nth-child(7),
+.tabla-turnos td:nth-child(7) {
     width: 1%;
 }
 
@@ -368,6 +368,15 @@ form [data-campos].oculta {
     color: #9c2424;
 }
 
+/* Motivo por el que se cancelo el turno, debajo del estado */
+.motivo {
+    display: block;
+    margin-top: 3px;
+    color: #9c2424;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
 .sin-datos,
 .cargando {
     color: #666;
@@ -375,6 +384,115 @@ form [data-campos].oculta {
 
 .error-carga {
     color: #9c2424;
+}
+
+
+
+/* ---- Pantallas nuevas del final: carga masiva y bloqueos ---- */
+
+/* Texto que explica qué hace la sección */
+.ayuda {
+    margin: -6px 0 18px;
+    color: #666;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* Boton de accion secundaria, en cualquier formulario */
+button.secundario {
+    background: #eef1f6;
+    color: #4a5568;
+}
+
+button.secundario:hover {
+    background: #e2e7ef;
+}
+
+/* Botones chicos de las tablas */
+button.chico {
+    width: auto;
+    margin: 0 4px 0 0;
+    padding: 6px 12px;
+    font-size: 13px;
+}
+
+button.chico.secundario {
+    background: #eef1f6;
+    color: #4a5568;
+}
+
+button.chico.secundario:hover {
+    background: #e2e7ef;
+}
+
+.tabla-turnos td.acciones {
+    white-space: nowrap;
+}
+
+.sin-acciones {
+    color: #bbb;
+}
+
+/* Mensajes de resultado de una operación */
+.mensaje {
+    margin: 14px 0;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.mensaje.ok {
+    background: #e3f5e8;
+    color: #1d6b38;
+}
+
+.mensaje.error {
+    background: #fbe6e6;
+    color: #9c2424;
+}
+
+.mensaje.aviso {
+    background: #fdf3e0;
+    color: #8a5a10;
+}
+
+/* Detalle de las filas rechazadas y de los turnos afectados */
+.errores,
+.afectados {
+    margin: 0 0 14px;
+    padding-left: 22px;
+    color: #444;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.errores li {
+    color: #9c2424;
+}
+
+/* La tabla de carga masiva lleva un campo por celda */
+.tabla-carga input,
+.tabla-carga select {
+    width: 100%;
+    min-width: 130px;
+    margin: 0;
+    padding: 7px 8px;
+    font-size: 14px;
+}
+
+/* Los nombres son mas largos que los numeros que habia antes */
+.tabla-carga select {
+    max-width: 230px;
+}
+
+.tabla-carga td.numero {
+    width: 1%;
+    color: #666;
+    font-weight: bold;
+}
+
+.tabla-carga td {
+    vertical-align: middle;
 }
 
 

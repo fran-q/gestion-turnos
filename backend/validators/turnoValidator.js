@@ -6,6 +6,7 @@
 // ============================================================
 
 const db = require('../config/database');
+const { bloqueoQueCubre } = require('../services/agendaService');
 
 // Listas cerradas: cualquier otro valor se rechaza
 const ESTADOS_VALIDOS = ['Reservado', 'Confirmado', 'Cancelado'];
@@ -142,6 +143,44 @@ async function equipoSirveParaPractica(id_equipo, id_practica) {
 }
 
 
+// Regla 10: el horario del médico no puede estar tomado.
+// Antes no se podía comprobar porque turno no guardaba el médico.
+//
+// Se miran solo los turnos Confirmados: un Reservado es un pedido
+// que todavía puede caerse, así que no reserva el horario. El que
+// bloquea es el Confirmado. Por eso la exclusividad real se juega
+// al confirmar, y es justamente lo que protege la SC-001.
+async function medicoOcupado(matricula_medico, fecha_turno, hora_turno, duracion, idExcluir = null) {
+    const [turnos] = await db.execute(
+        `SELECT t.id_turno
+         FROM turno t
+         JOIN practica p ON t.id_practica = p.id_practica
+         WHERE t.matricula_medico = ?
+           AND t.fecha_turno = ?
+           AND t.estado_turno = 'Confirmado'
+           AND t.id_turno <> COALESCE(?, 0)
+           AND ${CONDICION_SOLAPAMIENTO}`,
+        [matricula_medico, fecha_turno, idExcluir, hora_turno, hora_turno, duracion]
+    );
+
+    return turnos.length > 0;
+}
+
+
+// Regla 13: el médico tiene que estar habilitado para esa práctica
+async function medicoHacePractica(matricula_medico, id_practica) {
+    const [filas] = await db.execute(
+        `SELECT 1
+         FROM practica_medico
+         WHERE matricula_medico = ?
+           AND id_practica = ?`,
+        [matricula_medico, id_practica]
+    );
+
+    return filas.length > 0;
+}
+
+
 // Corre todas las reglas y devuelve la lista de errores encontrados
 async function validarTurno(datos, idExcluir = null) {
     const errores = [];
@@ -158,6 +197,7 @@ async function validarTurno(datos, idExcluir = null) {
         medico_confirmacion,
         dni_paciente,
         id_practica,
+        matricula_medico,
         id_equipo
     } = datos;
 
@@ -242,6 +282,10 @@ async function validarTurno(datos, idExcluir = null) {
         errores.push('id_practica es obligatorio');
     }
 
+    if (!matricula_medico) {
+        errores.push('matricula_medico es obligatorio');
+    }
+
 
     // Regla 11: el turno tiene que caer dentro del horario de atención
     if (fechaBienFormada && horaBienFormada) {
@@ -315,8 +359,32 @@ async function validarTurno(datos, idExcluir = null) {
     }
 
 
-    // Regla 10 (médico duplicado): no se puede implementar todavía, porque la
-    // tabla turno no guarda qué médico atiende, solo quién confirmó.
+    // --- Reglas del médico que atiende (se agregaron con el final) ---
+    if (!(await existeMedico(matricula_medico))) {
+        errores.push(`La matrícula ${matricula_medico} no corresponde a un médico registrado`);
+        return errores;
+    }
+
+    // Regla 13: tiene que estar habilitado para esa práctica
+    if (!(await medicoHacePractica(matricula_medico, id_practica))) {
+        errores.push(`El médico ${matricula_medico} no realiza la práctica ${id_practica}`);
+    }
+
+    // Regla 10: no puede tener otro turno que se superponga
+    if (await medicoOcupado(matricula_medico, fecha_turno, hora_turno, duracion, excluir)) {
+        errores.push(
+            `El médico ${matricula_medico} ya tiene un turno confirmado que se superpone el ${fecha_turno} a las ${soloHoraYMinutos(hora_turno)}`
+        );
+    }
+
+    // Regla 14: no puede tener la agenda bloqueada ese día (SC-003)
+    const bloqueo = await bloqueoQueCubre(matricula_medico, fecha_turno);
+
+    if (bloqueo) {
+        errores.push(
+            `El médico ${matricula_medico} tiene la agenda bloqueada del ${bloqueo.fecha_desde} al ${bloqueo.fecha_hasta}: ${bloqueo.motivo}`
+        );
+    }
 
 
     return errores;
@@ -331,6 +399,8 @@ module.exports = {
     pacienteTieneTurno,
     equipoOcupado,
     equipoSirveParaPractica,
+    medicoOcupado,
+    medicoHacePractica,
     duracionDePractica,
     ESTADOS_VALIDOS,
     MEDIOS_VALIDOS,

@@ -14,6 +14,8 @@ const express = require("express");
 const cors = require("cors");
 const router = require("./routes/router");
 const authRoutes = require("./routes/authRoutes");
+const agendaRouter = require("./routes/agendaRouter");
+const catalogoRouter = require("./routes/catalogoRouter");
 
 const app = express();
 
@@ -28,6 +30,12 @@ app.use("/api/auth", authRoutes);
 
 // Rutas de turnos: todas piden token
 app.use("/api/turnos", router);
+
+// Bloqueos de agenda (SC-003)
+app.use("/api/agenda", agendaRouter);
+
+// Listas para los formularios del panel
+app.use("/api/catalogos", catalogoRouter);
 
 // Express sirve también el frontend, así alcanza un solo comando
 app.use(express.static(path.join(__dirname, '..', 'frontend')));

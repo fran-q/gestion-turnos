@@ -21,6 +21,8 @@
             <nav id="menu">
                 <a href="#inicio" data-seccion="inicio" class="activo">Inicio</a>
                 <a href="#turnos" data-seccion="turnos">Turnos</a>
+                <a href="#carga" data-seccion="carga" id="menuCarga">Carga de turnos</a>
+                <a href="#agenda" data-seccion="agenda" id="menuAgenda">Bloqueos de agenda</a>
                 <button id="cerrarSesion" type="button">
                     Cerrar sesión
                 </button>
@@ -75,6 +77,85 @@
                 </form>
 
                 <div id="listaTurnos"></div>
+            </section>
+<!-- SC-004: varias asignaciones en una sola operación.
+                 El backend las guarda todas o ninguna. -->
+            <section id="carga" data-seccion="carga" class="seccion-turnos oculta">
+                <h2>Carga de turnos</h2>
+                <p class="ayuda">
+                    Se guardan todas las filas o ninguna, en caso de que no permita la carga revise de vuelta los datos ingresados.
+                    Arranca con un turno, con <strong>Agregar otro turno</strong> se cargan varios en una misma operación.
+                </p>
+
+                <form id="formCarga">
+                    <div class="tabla-scroll">
+                        <table class="tabla-turnos tabla-carga">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Fecha</th>
+                                    <th>Hora</th>
+                                    <th>Paciente</th>
+                                    <th>Médico</th>
+                                    <th>Práctica</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <!-- Las filas las agrega dashboard.js -->
+                            <tbody id="filasCarga"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="filtros-botones">
+                        <button type="button" id="agregarFila" class="secundario">Agregar otro turno</button>
+                        <button type="submit">Guardar</button>
+                    </div>
+                </form>
+
+                <div id="resultadoCarga"></div>
+            </section>
+
+
+            <!-- SC-003: bloquear la agenda de un médico por un período -->
+            <section id="agenda" data-seccion="agenda" class="seccion-turnos oculta">
+                <h2>Bloqueos de agenda</h2>
+                <p class="ayuda">
+                    Al bloquear un período se cancelan los turnos que caen adentro y no
+                    se pueden asignar nuevos hasta que se levante el bloqueo.
+                </p>
+
+                <form id="formBloqueo" class="filtros">
+                    <div>
+                        <label for="bloqueoMedico">Médico</label>
+                        <!-- Las opciones las carga dashboard.js -->
+                        <select id="bloqueoMedico" required></select>
+                    </div>
+
+                    <div>
+                        <label for="bloqueoDesde">Desde</label>
+                        <input type="date" id="bloqueoDesde" required>
+                    </div>
+
+                    <div>
+                        <label for="bloqueoHasta">Hasta</label>
+                        <input type="date" id="bloqueoHasta" required>
+                    </div>
+
+                    <div>
+                        <label for="bloqueoMotivo">Motivo</label>
+                        <input type="text" id="bloqueoMotivo" placeholder="Licencia, congreso..." required>
+                    </div>
+
+                    <div class="filtros-botones">
+                        <button type="button" id="verAfectados" class="secundario">Ver turnos afectados</button>
+                        <button type="submit">Bloquear agenda</button>
+                    </div>
+                </form>
+
+                <div id="resultadoBloqueo"></div>
+
+                <h3>Bloqueos cargados</h3>
+                <div id="listaBloqueos"></div>
             </section>
         </main>
 
